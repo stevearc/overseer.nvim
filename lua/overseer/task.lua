@@ -494,9 +494,12 @@ function Task:finalize(status)
   self.status = status
   local results = self:dispatch("on_pre_result")
   if not vim.tbl_isempty(results) then
-    self.result = vim.tbl_deep_extend("force", self.result or {}, unpack(results))
-    self:dispatch("on_preprocess_result", self.result)
-    self:dispatch("on_result", self.result)
+    local result = vim.tbl_deep_extend("force", self.result or {}, unpack(results))
+    if not vim.tbl_isempty(result) then
+      self.result = result
+      self:dispatch("on_preprocess_result", self.result)
+      self:dispatch("on_result", self.result)
+    end
   end
   self:dispatch("on_status", self.status)
   if self:is_complete() then
