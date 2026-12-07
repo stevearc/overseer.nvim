@@ -85,8 +85,8 @@ function Form.new(title, schema, params, callback)
   local called_callback = false
   local function cb(...)
     if not called_callback then
-      callback(...)
       called_callback = true
+      callback(...)
     end
   end
 
@@ -324,8 +324,9 @@ function Form:parse()
 end
 
 function Form:cancel()
-  self.callback(nil)
+  self.disable_close_on_leave = true
   self.cleanup()
+  self.callback(nil)
 end
 
 function Form:submit()
@@ -345,8 +346,9 @@ function Form:submit()
       return
     end
   end
-  self.callback(self.params)
+  self.disable_close_on_leave = true
   self.cleanup()
+  self.callback(self.params)
 end
 
 function Form:next_field()
