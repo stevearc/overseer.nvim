@@ -103,14 +103,18 @@ return {
           parser:parse(line)
         end
         if version ~= parser.result_version then
-          task:set_result(
-            fix_relative_filenames(params.relative_file_root or task.cwd, parser:get_result())
-          )
+          local result = parser:get_result()
+          if result and not vim.tbl_isempty(result) then
+            task:set_result(fix_relative_filenames(params.relative_file_root or task.cwd, result))
+          end
           version = parser.result_version
         end
       end,
       on_pre_result = function(self, task)
-        return fix_relative_filenames(params.relative_file_root or task.cwd, parser:get_result())
+        local result = parser:get_result()
+        if result and not vim.tbl_isempty(result) then
+          return fix_relative_filenames(params.relative_file_root or task.cwd, result)
+        end
       end,
     }
   end,
