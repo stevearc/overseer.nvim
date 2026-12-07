@@ -145,8 +145,9 @@ M.list_tasks = function(opts)
         if prev:is_running() and task:is_running() then
           -- If both tasks are running, do not apply uniqueness
           table.insert(ret, task)
-        elseif not prev:is_running() then
-          -- If the prev task is not running, overwrite it
+        elseif not prev:is_running() and task:is_running() then
+          -- Prefer a running task over a non-running duplicate; otherwise keep
+          -- the earlier task in sorted order (e.g. newest / most recently finished)
           ret[idx] = task
         end
       else
