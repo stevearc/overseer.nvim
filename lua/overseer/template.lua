@@ -103,28 +103,36 @@ local function get_providers()
 
   local all_dirs = vim.list_extend({ "overseer/template" }, config.template_dirs)
   for _, dir in ipairs(all_dirs) do
-    local path = vim.fs.joinpath("lua", dir, "**", "*.lua")
+    local normalized_dir = vim.fs.normalize(dir):gsub("^/+", ""):gsub("/+$", "")
+    local path = normalized_dir == "" and vim.fs.joinpath("lua", "**", "*.lua")
+      or vim.fs.joinpath("lua", normalized_dir, "**", "*.lua")
+    local suffix_pattern = normalized_dir == "" and "(.*)%.lua$"
+      or ("(" .. vim.pesc(normalized_dir) .. "/.*)%.lua$")
     local task_files = vim.api.nvim_get_runtime_file(path, true)
     for _, abspath in ipairs(task_files) do
-      local module_name =
-        vim.fs.normalize(abspath):match("^.*(overseer/template/.*)%.lua$"):gsub("/", ".")
-      if not is_disabled_module(module_name) then
-        local tmpl = load_template(module_name)
-        if tmpl then
-          if tmpl.generator then
-            table.insert(file_providers, tmpl)
-          else
-            local provider = {
-              name = tmpl.module,
-              module = tmpl.module,
-              condition = tmpl.condition,
-              generator = function()
-                return { tmpl }
-              end,
-            }
-            ---@cast provider overseer.TemplateProvider
-            validate_template_provider(provider)
-            table.insert(file_providers, provider)
+      local normalized_path = vim.fs.normalize(abspath)
+      local rel_module = normalized_path:match("^.*/lua/" .. suffix_pattern)
+        or normalized_path:match("^lua/" .. suffix_pattern)
+      if rel_module then
+        local module_name = rel_module:gsub("/", ".")
+        if not is_disabled_module(module_name) then
+          local tmpl = load_template(module_name)
+          if tmpl then
+            if tmpl.generator then
+              table.insert(file_providers, tmpl)
+            else
+              local provider = {
+                name = tmpl.module,
+                module = tmpl.module,
+                condition = tmpl.condition,
+                generator = function()
+                  return { tmpl }
+                end,
+              }
+              ---@cast provider overseer.TemplateProvider
+              validate_template_provider(provider)
+              table.insert(file_providers, provider)
+            end
           end
         end
       end
