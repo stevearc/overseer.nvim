@@ -38,11 +38,25 @@ end
 ---@param package_dir string
 ---@return string|nil
 local function detect_package_manager(package_dir)
-  for mgr, lockfiles in pairs(mgr_lockfiles) do
-    for _, lockfile in ipairs(lockfiles) do
-      if vim.uv.fs_stat(vim.fs.joinpath(package_dir, lockfile)) then
-        return mgr
+  local function check_dir(dir)
+    for mgr, lockfiles in pairs(mgr_lockfiles) do
+      for _, lockfile in ipairs(lockfiles) do
+        if vim.uv.fs_stat(vim.fs.joinpath(dir, lockfile)) then
+          return mgr
+        end
       end
+    end
+    return nil
+  end
+
+  local mgr = check_dir(package_dir)
+  if mgr then
+    return mgr
+  end
+  for dir in vim.fs.parents(package_dir) do
+    mgr = check_dir(dir)
+    if mgr then
+      return mgr
     end
   end
   return nil
@@ -50,24 +64,15 @@ end
 
 ---@param candidate_packages string[]
 ---@return { package: string, manager: string }|nil
----Determine the package.json file with scripts/workspaces and its package manager.
----Prioritizes packages with lockfiles, falls back to "npm" and closest package.json if no lockfile is found.
+---Determine the closest package.json file with scripts/workspaces and its package manager.
+---Searches the package directory and ancestor directories for a lockfile, falling back to "npm".
 local function get_package_and_manager(candidate_packages)
   for _, package_file in ipairs(candidate_packages) do
     local data = files.load_json_file(package_file)
-    if data.scripts or data.workspaces then
+    if data and (data.scripts or data.workspaces) then
       local package_dir = vim.fs.dirname(package_file)
-      local manager = detect_package_manager(package_dir)
-      if manager then
-        return { package = package_file, manager = manager }
-      end
-    end
-  end
-
-  for _, package_file in ipairs(candidate_packages) do
-    local data = files.load_json_file(package_file)
-    if data.scripts or data.workspaces then
-      return { package = package_file, manager = "npm" }
+      local manager = detect_package_manager(package_dir) or "npm"
+      return { package = package_file, manager = manager }
     end
   end
 
