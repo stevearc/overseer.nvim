@@ -1,3 +1,4 @@
+local files = require("overseer.files")
 local overseer = require("overseer")
 
 ---@param opts overseer.SearchParams
@@ -20,8 +21,8 @@ local function get_mise_file(opts)
       or name == ".config"
   end
 
-  return vim.fs.find(is_mise_file, { type = "file", upward = true, path = opts.dir[1] })[1]
-    or vim.fs.find(is_mise_dir, { type = "directory", upward = true, path = opts.dir[1] })[1]
+  return vim.fs.find(is_mise_file, { type = "file", upward = true, path = opts.dir })[1]
+    or vim.fs.find(is_mise_dir, { type = "directory", upward = true, path = opts.dir })[1]
 end
 
 ---@type overseer.TemplateFileProvider
@@ -50,13 +51,17 @@ local provider = {
           return
         end
         for _, value in pairs(data) do
+          local task_cwd = cwd
+          if type(value.dir) == "string" and value.dir ~= "" then
+            task_cwd = files.is_absolute(value.dir) and value.dir or vim.fs.joinpath(cwd, value.dir)
+          end
           table.insert(ret, {
             name = string.format("mise %s", value.name),
             desc = value.description ~= "" and value.description or nil,
             builder = function()
               return {
                 cmd = { "mise", "run", value.name },
-                cwd = cwd,
+                cwd = task_cwd,
               }
             end,
           })
