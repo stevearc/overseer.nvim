@@ -147,7 +147,7 @@ M.parser_from_errorformat = function(errorformat)
       local items = vim.fn.getqflist({
         lines = pending_lines,
         efm = errorformat,
-      }).items
+      }).items or {}
       local valid_items = vim.tbl_filter(function(item)
         return item.valid == 1
       end, items)

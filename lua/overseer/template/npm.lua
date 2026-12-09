@@ -18,6 +18,7 @@ local function get_candidate_package_files(opts)
   local matches = vim.fs.find("package.json", {
     upward = true,
     type = "file",
+    follow = true,
     path = opts.dir,
     stop = vim.fn.getcwd() .. "/..",
     limit = math.huge,
@@ -31,6 +32,7 @@ local function get_candidate_package_files(opts)
   return vim.fs.find("package.json", {
     upward = true,
     type = "file",
+    follow = true,
     path = vim.fn.getcwd(),
   })
 end

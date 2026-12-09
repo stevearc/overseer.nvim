@@ -1,7 +1,8 @@
 ---@type overseer.TemplateFileProvider
 return {
   generator = function(opts)
-    local tox_file = vim.fs.find("tox.ini", { upward = true, type = "file", path = opts.dir })[1]
+    local tox_file =
+      vim.fs.find("tox.ini", { upward = true, type = "file", follow = true, path = opts.dir })[1]
     if not tox_file then
       return "No tox.ini file found"
     end

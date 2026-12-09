@@ -20,8 +20,13 @@ local function get_mise_file(opts)
       or name == ".config"
   end
 
-  return vim.fs.find(is_mise_file, { type = "file", upward = true, path = opts.dir[1] })[1]
-    or vim.fs.find(is_mise_dir, { type = "directory", upward = true, path = opts.dir[1] })[1]
+  return vim.fs.find(
+    is_mise_file,
+    { type = "file", follow = true, upward = true, path = opts.dir[1] }
+  )[1] or vim.fs.find(
+    is_mise_dir,
+    { type = "directory", follow = true, upward = true, path = opts.dir[1] }
+  )[1]
 end
 
 ---@type overseer.TemplateFileProvider

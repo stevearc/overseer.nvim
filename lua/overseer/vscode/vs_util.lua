@@ -4,8 +4,10 @@ local M = {}
 ---@param dir string
 ---@return nil|string
 local function find_tasks_file(dir)
-  local vscode_dirs =
-    vim.fs.find(".vscode", { upward = true, type = "directory", path = dir, limit = math.huge })
+  local vscode_dirs = vim.fs.find(
+    ".vscode",
+    { upward = true, type = "directory", follow = true, path = dir, limit = math.huge }
+  )
   for _, vscode_dir in ipairs(vscode_dirs) do
     local tasks_file = vim.fs.joinpath(vscode_dir, "tasks.json")
     if vim.uv.fs_stat(tasks_file) then

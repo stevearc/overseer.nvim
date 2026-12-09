@@ -7,7 +7,8 @@ return {
       return "executable deno not found"
     end
     local deno_json = { "deno.json", "deno.jsonc" }
-    local package = vim.fs.find(deno_json, { upward = true, type = "file", path = opts.dir })[1]
+    local package =
+      vim.fs.find(deno_json, { upward = true, type = "file", follow = true, path = opts.dir })[1]
     if not package then
       return "No deno.{json,jsonc} file found"
     end

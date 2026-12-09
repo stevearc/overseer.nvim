@@ -6,7 +6,7 @@ local TAG = constants.TAG
 ---@param opts overseer.SearchParams
 ---@return nil|string
 local function get_cargo_file(opts)
-  return vim.fs.find("Cargo.toml", { upward = true, type = "file", path = opts.dir })[1]
+  return vim.fs.find("Cargo.toml", { upward = true, type = "file", follow = true, path = opts.dir })[1]
 end
 
 ---@param cwd string

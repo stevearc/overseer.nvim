@@ -49,9 +49,18 @@ local function create_overseer_window(direction, existing_win)
   for k, v in pairs(default_opts) do
     vim.api.nvim_set_option_value(k, v, { scope = "local", win = 0 })
   end
-  vim.api.nvim_win_set_width(0, layout.calculate_width(nil, config.task_list))
-  if direction == "bottom" then
-    vim.api.nvim_win_set_height(0, layout.calculate_height(nil, config.task_list))
+  local width = layout.calculate_width(nil, config.task_list)
+  local height = direction == "bottom" and layout.calculate_height(nil, config.task_list) or nil
+  if vim.fn.has("nvim-0.13") == 1 then
+    -- nvim_win_resize rejects negative values, while nvim_win_set_width clamps them
+    vim.api.nvim_win_resize(0, math.max(0, width), height and math.max(0, height) or -1, {})
+  else
+    ---@diagnostic disable-next-line: deprecated
+    vim.api.nvim_win_set_width(0, width)
+    if height then
+      ---@diagnostic disable-next-line: deprecated
+      vim.api.nvim_win_set_height(0, height)
+    end
   end
   -- Set the filetype only after we enter the buffer so that FileType autocmds
   -- behave properly
