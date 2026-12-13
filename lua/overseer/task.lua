@@ -98,8 +98,11 @@ function Task.new(opts)
     local cmd = opts.cmd
     if type(cmd) == "string" then
       name = cmd
-    else
+    elseif cmd then
       name = table.concat(cmd, " ")
+    else
+      -- Tasks with a custom strategy (e.g. orchestrator) may have no cmd
+      name = util.split_config(opts.strategy or "task")
     end
   end
   name = name:gsub("\n", " ")
