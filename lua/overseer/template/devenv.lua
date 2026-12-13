@@ -4,7 +4,7 @@ local overseer = require("overseer")
 ---@return nil|string
 local function get_devenv_file(opts)
   local devenv_nix = { "devenv.nix" }
-  return vim.fs.find(devenv_nix, { upward = true, type = "file", path = opts.dir })[1]
+  return vim.fs.find(devenv_nix, { upward = true, type = "file", follow = true, path = opts.dir })[1]
 end
 
 return {

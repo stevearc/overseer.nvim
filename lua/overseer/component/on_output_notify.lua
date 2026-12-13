@@ -5,10 +5,15 @@ local function has_nvim_notify()
 end
 
 local function get_notify_config(setting, default)
-  local notify_setting = vim.F.npcall(function()
+  local function get_setting()
     return require("notify")._config()[setting]()
-  end)
-  return vim.F.if_nil(notify_setting, default)
+  end
+  if vim.fn.has("nvim-0.13") == 1 then
+    return vim.nonnil(vim.npcall(get_setting), default)
+  else
+    ---@diagnostic disable-next-line: deprecated
+    return vim.F.if_nil(vim.F.npcall(get_setting), default)
+  end
 end
 
 ---@type overseer.ComponentFileDefinition

@@ -7,7 +7,10 @@ local overseer = require("overseer")
 local function get_magefile(opts)
   -- mage works with any file names using Go's "mage" build tag.
   -- "magefile.go" is just a common convention.
-  return vim.fs.find("magefile.go", { upward = true, type = "file", path = opts.dir })[1]
+  return vim.fs.find(
+    "magefile.go",
+    { upward = true, type = "file", follow = true, path = opts.dir }
+  )[1]
 end
 
 ---@param opts overseer.SearchParams
@@ -15,7 +18,10 @@ end
 local function get_magedir(opts)
   -- mage works with any directory names specified with `-d` argument.
   -- "magefiles" is inferred if nothing is specified in the command line.
-  return vim.fs.find("magefiles", { upward = true, type = "directory", path = opts.dir })[1]
+  return vim.fs.find(
+    "magefiles",
+    { upward = true, type = "directory", follow = true, path = opts.dir }
+  )[1]
 end
 
 ---@type overseer.TemplateFileProvider

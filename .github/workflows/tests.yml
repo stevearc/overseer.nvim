@@ -53,7 +53,8 @@ jobs:
       matrix:
         nvim_tag:
           - v0.11.0
-          - v0.12.2
+          - v0.12.6
+          - v0.13.0
 
     name: Run tests
     runs-on: self-hosted-ubuntu

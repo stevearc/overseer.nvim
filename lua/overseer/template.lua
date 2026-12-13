@@ -233,15 +233,18 @@ end
 local task_util = {}
 ---Add one or more components to a TaskDefinition
 ---@param task_defn overseer.TaskDefinition
----@param ... overseer.Serialized[]
+---@param ... overseer.Serialized
 function task_util.add_component(task_defn, ...)
-  local names = vim.tbl_map(util.split_config, { ... })
+  local names = {}
+  for _, comp in ipairs({ ... }) do
+    table.insert(names, (util.split_config(comp)))
+  end
   task_util.remove_component(task_defn, unpack(names))
   task_defn.components = vim.list_extend({ ... }, task_defn.components)
 end
 ---Remove one or more components from a TaskDefinition
 ---@param task_defn overseer.TaskDefinition
----@param ... string[]
+---@param ... string
 function task_util.remove_component(task_defn, ...)
   local to_remove = util.list_to_map({ ... })
   task_defn.components = vim.tbl_filter(function(comp)

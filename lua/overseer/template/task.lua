@@ -13,7 +13,7 @@ local taskfiles = {
 ---@param opts overseer.SearchParams
 ---@return nil|string
 local function find_taskfile(opts)
-  return vim.fs.find(taskfiles, { upward = true, type = "file", path = opts.dir })[1]
+  return vim.fs.find(taskfiles, { upward = true, type = "file", follow = true, path = opts.dir })[1]
 end
 
 ---@return string
