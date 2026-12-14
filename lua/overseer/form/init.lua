@@ -194,6 +194,7 @@ function Form:render()
       {
         virt_text = { { prefix, "NormalFloat" }, { name, field_hl }, { ": ", "NormalFloat" } },
         virt_text_pos = "inline",
+        right_gravity = false,
         undo_restore = false,
         invalidate = true,
       },
