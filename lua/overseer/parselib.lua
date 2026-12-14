@@ -2,7 +2,7 @@ local M = {}
 
 ---@class (exact) overseer.OutputParser
 ---@field parse fun(self: overseer.OutputParser, line: string) Called repeatedly with each line of output
----@field get_result fun(self: overseer.OutputParser): table<string, any> Mapping of result keys to parsed values. Usually contains a "diagnostics" key with a list of quickfix entries.
+---@field get_result fun(self: overseer.OutputParser): nil|table<string, any> Mapping of result keys to parsed values. Usually contains a "diagnostics" key with a list of quickfix entries.
 ---@field reset fun(self: overseer.OutputParser) Reset the parser to its initial state
 ---@field result_version? number For background parsers only, this number should be bumped to indicate that the task should set the result while the process is still running
 
