@@ -3,9 +3,34 @@ local overseer = require("overseer")
 local util = require("overseer.util")
 
 local cleanup_autocmd
+---@type table<integer, false|fun()>
 local all_channels = {}
-local function register(job_id)
+local resize_scheduled = false
+
+local function schedule_terminal_resizes()
+  if resize_scheduled then
+    return
+  end
+  resize_scheduled = true
+  vim.schedule(function()
+    resize_scheduled = false
+    for _, resize in pairs(all_channels) do
+      if resize then
+        resize()
+      end
+    end
+  end)
+end
+
+---@param job_id integer
+---@param resize? fun()
+local function register(job_id, resize)
   if not cleanup_autocmd then
+    vim.api.nvim_create_autocmd({ "BufWinEnter", "BufWinLeave", "WinResized", "WinClosed" }, {
+      desc = "Resize child PTYs to match Overseer output windows",
+      callback = schedule_terminal_resizes,
+    })
+
     -- Neovim will send a SIGHUP to PTY processes on exit. Unfortunately, some programs handle
     -- SIGHUP (for a legitimate purpose) and do not terminate, which leaves orphaned processes after
     -- Neovim exits. To avoid this, we need to explicitly call jobstop(), which will send a SIGHUP,
@@ -32,7 +57,22 @@ local function register(job_id)
       end,
     })
   end
-  all_channels[job_id] = true
+  all_channels[job_id] = resize or false
+end
+
+---@param bufnr integer
+---@return integer, integer
+local function terminal_window_size(bufnr)
+  -- Match Neovim's terminal sizing when several windows show the buffer.
+  local width, height = 0, 0
+  for _, winid in ipairs(vim.fn.win_findbuf(bufnr)) do
+    local info = vim.fn.getwininfo(winid)[1]
+    if info then
+      width = math.max(width, info.width - info.textoff)
+      height = math.max(height, info.height)
+    end
+  end
+  return width, height
 end
 
 local function unregister(job_id)
@@ -253,7 +293,7 @@ function JobstartStrategy:start(task)
     pty = coalesce(wrap.pty, self.opts.use_terminal),
     -- Take 4 off the total width and height so it looks nice in the floating window
     width = coalesce(wrap.width, vim.o.columns - 4),
-    height = coalesce(wrap.width, vim.o.lines - 4),
+    height = coalesce(wrap.height, vim.o.lines - 4),
     on_stdout = function(j, d, m)
       if wrap.on_stdout then
         wrap.on_stdout(j, d, m)
@@ -328,7 +368,33 @@ function JobstartStrategy:start(task)
   elseif self.job_id == -1 then
     log.error("Command '%s' not executable", task.cmd)
   else
-    register(self.job_id)
+    local resize
+    local bufnr = self.bufnr
+    if bufnr and opts.pty and self.opts.use_terminal and not wrap_term then
+      local job_id = self.job_id
+      local width, height = opts.width, opts.height
+      resize = function()
+        if self.job_id ~= job_id or not self.term_id then
+          return
+        end
+        local new_width, new_height = terminal_window_size(bufnr)
+        if new_width == 0 or new_height == 0 then
+          return
+        end
+        new_width = wrap.width or new_width
+        new_height = wrap.height or new_height
+        if new_width ~= width or new_height ~= height then
+          local ok, resized = pcall(vim.fn.jobresize, job_id, new_width, new_height)
+          if ok and resized == 1 then
+            width, height = new_width, new_height
+          end
+        end
+      end
+    end
+    register(self.job_id, resize)
+    if resize then
+      resize()
+    end
   end
 end
 
