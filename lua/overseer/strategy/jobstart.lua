@@ -91,7 +91,10 @@ end
 local function can_create_terminal()
   -- Only allow creating a terminal in normal mode when we are not in a floating win.
   -- Creating the terminal will exit visual/insert mode and can cause some dialogs to close.
-  return vim.api.nvim_get_mode().mode == "n" and not util.is_floating_win(0)
+  -- The command-line window also reports normal mode, but does not allow opening windows.
+  return vim.api.nvim_get_mode().mode == "n"
+    and not util.is_floating_win(0)
+    and vim.fn.getcmdwintype() == ""
 end
 
 local pending_terminal_jobs = {}
