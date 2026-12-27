@@ -241,11 +241,20 @@ end
 ---@param base string
 ---@return number|string[]
 function _G.overseer_form_omnifunc(findstart, base)
+  local choices = vim.b.overseer_choices
+  if type(choices) ~= "table" then
+    choices = {}
+  end
   if findstart == 1 then
-    return vim.api.nvim_win_get_cursor(0)[2]
+    local col = vim.api.nvim_win_get_cursor(0)[2]
+    local line = vim.api.nvim_get_current_line()
+    -- Replace a complete choice without overwriting earlier entries in a list.
+    if col == #line and vim.tbl_contains(choices, line) then
+      return 0
+    end
+    return col
   else
-    local ok, choices = pcall(vim.api.nvim_buf_get_var, 0, "overseer_choices")
-    return ok and choices or {}
+    return choices
   end
 end
 
