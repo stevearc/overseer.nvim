@@ -92,7 +92,8 @@ return {
                     .. [[%Wwarning: %\%%(%.%# warning%\)%\@!%m,]]
                     .. [[%C %#--> %f:%l:%c,]]
                     .. [[%E  left:%m,%C right:%m %f:%l:%c,%Z,]]
-                    .. [[%.%#panicked at \'%m\'\, %f:%l:%c]],
+                    .. [[%.%#panicked at \'%m\'\, %f:%l:%c,]]
+                    .. [[%Ethread %m at %f:%l:%c:]],
                   relative_file_root = root.relative_file_root,
                 },
               }
