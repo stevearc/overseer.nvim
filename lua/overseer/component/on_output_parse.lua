@@ -2,6 +2,7 @@ local files = require("overseer.files")
 local log = require("overseer.log")
 local parselib = require("overseer.parselib")
 local problem_matcher = require("overseer.vscode.problem_matcher")
+local util = require("overseer.util")
 
 ---@param cwd string
 ---@param result table
@@ -99,13 +100,15 @@ return {
         version = parser.result_version
       end,
       on_output_lines = function(self, task, lines)
-        for _, line in ipairs(lines) do
-          parser:parse(line)
-        end
+        local cwd = params.relative_file_root or task.cwd
+        -- getqflist resolves errorformat paths to buffer numbers while parsing.
+        util.run_in_cwd(params.errorformat and cwd, function()
+          for _, line in ipairs(lines) do
+            parser:parse(line)
+          end
+        end)
         if version ~= parser.result_version then
-          task:set_result(
-            fix_relative_filenames(params.relative_file_root or task.cwd, parser:get_result())
-          )
+          task:set_result(fix_relative_filenames(cwd, parser:get_result()))
           version = parser.result_version
         end
       end,
