@@ -664,13 +664,14 @@ M.run_in_cwd = function(cwd, callback)
   if not cwd then
     return callback()
   end
-  local prev_cwd = vim.fn.getcwd()
-  vim.cmd.lcd({ args = { cwd }, mods = { emsg_silent = true, noautocmd = true } })
+  -- Using :lcd here would leave a window-local directory behind after restoring the path.
+  local prev_cwd = assert(vim.uv.cwd())
+  assert(vim.uv.chdir(cwd))
   local ok, err = xpcall(callback, debug.traceback)
+  assert(vim.uv.chdir(prev_cwd))
   if not ok then
     vim.api.nvim_echo({ { err } }, true, { err = true })
   end
-  vim.cmd.lcd({ args = { prev_cwd }, mods = { emsg_silent = true, noautocmd = true } })
 end
 
 ---@param status overseer.Status
