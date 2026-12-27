@@ -85,9 +85,9 @@ task, select `edit`).
 
 For the most part you can edit the values like a normal buffer, but there is a lot of magic involved
 to produce a "form-like" experience. For enum fields, you can autocomplete the possible values with
-omnicomplete (`<C-x><C-o>`). To delete a component, just delete its name (`dd` works fine). To add a
-new component, create a blank line (I typically use `o`). When you are done, use `:w` to confirm and
-submit your changes.
+omnicomplete (`<C-x><C-o>`). At the end of an existing choice, selecting another value replaces it.
+To delete a component, just delete its name (`dd` works fine). To add a new component, create a blank
+line (I typically use `o`). When you are done, use `:w` to confirm and submit your changes.
 
 ## Alternatives
 
