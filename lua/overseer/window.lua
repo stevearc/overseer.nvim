@@ -25,10 +25,26 @@ local function create_overseer_window(direction, existing_win)
   local task_view
   if direction == "bottom" then
     vim.cmd.split({ mods = { vertical = true, noautocmd = true, split = "belowright" } })
+    -- The task list buffer can be open in several tabs. Follow the cursor of the task list window
+    -- in this tab, and close with it.
     task_view = TaskView.new(0, {
-      close_on_list_close = true,
       select = function(self, tasks, task_under_cursor)
+        if vim.api.nvim_win_is_valid(winid) and vim.api.nvim_win_get_buf(winid) == bufnr then
+          local sb = require("overseer.task_list.sidebar").get()
+          if sb then
+            task_under_cursor = sb:get_task_from_line(vim.api.nvim_win_get_cursor(winid)[1])
+          end
+        end
         return task_under_cursor or tasks[1]
+      end,
+    })
+    vim.api.nvim_create_autocmd("WinClosed", {
+      desc = "Close the task output window with its task list",
+      pattern = tostring(winid),
+      nested = true,
+      once = true,
+      callback = function()
+        task_view:dispose()
       end,
     })
     util.go_win_no_au(winid)
