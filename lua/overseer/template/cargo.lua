@@ -10,7 +10,7 @@ local function get_cargo_file(opts)
 end
 
 ---@param cwd string
----@param cb fun(error: nil|string, workspace_root: nil|string)
+---@param cb fun(error: nil|string, workspace_root: nil|string, multi_package: nil|boolean)
 local function get_workspace_root(cwd, cb)
   overseer.builtin.system(
     { "cargo", "metadata", "--no-deps", "--format-version", "1" },
@@ -22,7 +22,7 @@ local function get_workspace_root(cwd, cb)
       local ok, data = pcall(json.decode, out.stdout)
       if ok then
         if data.workspace_root then
-          cb(nil, data.workspace_root)
+          cb(nil, data.workspace_root, #(data.workspace_members or {}) > 1)
         else
           cb("No workspace_root found in output")
         end
@@ -33,18 +33,30 @@ local function get_workspace_root(cwd, cb)
   )
 end
 
+---@param root table
+---@param available_commands table[]
+---@return table[]
+local function commands_for_root(root, available_commands)
+  if root.workspace_only then
+    return vim.tbl_filter(function(command)
+      return command.workspace
+    end, available_commands)
+  end
+  return available_commands
+end
+
 local commands = {
-  { args = { "build" }, tags = { TAG.BUILD } },
+  { args = { "build" }, workspace = true, tags = { TAG.BUILD } },
   { args = { "run" }, tags = { TAG.RUN } },
-  { args = { "test" }, tags = { TAG.TEST } },
+  { args = { "test" }, workspace = true, tags = { TAG.TEST } },
   { args = { "clean" }, tags = { TAG.CLEAN } },
-  { args = { "check" } },
-  { args = { "doc" } },
-  { args = { "doc", "--open" } },
-  { args = { "bench" } },
+  { args = { "check" }, workspace = true },
+  { args = { "doc" }, workspace = true },
+  { args = { "doc", "--open" }, workspace = true },
+  { args = { "bench" }, workspace = true },
   { args = { "update" } },
   { args = { "publish" } },
-  { args = { "clippy" } },
+  { args = { "clippy" }, workspace = true },
   { args = { "fmt" } },
 }
 
@@ -63,7 +75,7 @@ return {
     local cargo_dir = vim.fs.dirname(cargo_file)
     local ret = {}
 
-    get_workspace_root(cargo_dir, function(err, workspace_root)
+    get_workspace_root(cargo_dir, function(err, workspace_root, multi_package)
       if err then
         return cb(err)
       end
@@ -74,16 +86,29 @@ return {
       } }
       if workspace_root ~= cargo_dir then
         roots[1].relative_file_root = workspace_root
-        table.insert(roots, { postfix = " (workspace)", cwd = workspace_root })
+        table.insert(roots, { postfix = " (workspace)", cwd = workspace_root, workspace = true })
+      elseif multi_package then
+        -- The workspace root may also be a package, or have default-members.
+        -- Offer explicit all-member actions without duplicating other tasks.
+        table.insert(roots, {
+          postfix = " (workspace)",
+          cwd = workspace_root,
+          workspace = true,
+          workspace_only = true,
+        })
       end
       for _, root in ipairs(roots) do
-        for _, command in ipairs(commands) do
+        for _, command in ipairs(commands_for_root(root, commands)) do
           table.insert(ret, {
             name = string.format("cargo %s%s", table.concat(command.args, " "), root.postfix),
             tags = command.tags,
             builder = function()
+              local cmd = vim.list_extend({ "cargo" }, command.args)
+              if root.workspace and command.workspace then
+                table.insert(cmd, "--workspace")
+              end
               return {
-                cmd = vim.list_extend({ "cargo" }, command.args),
+                cmd = cmd,
                 cwd = root.cwd,
                 default_component_params = {
                   errorformat = [[%Eerror: %\%%(aborting %\|could not compile%\)%\@!%m,]]
